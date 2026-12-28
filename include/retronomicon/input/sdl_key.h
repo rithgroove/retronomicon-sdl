@@ -134,4 +134,37 @@ namespace retronomicon::sdl::input {
         }
     }
 
+    /// The gamepad button for a key, or SDL_CONTROLLER_BUTTON_INVALID.
+    /// SDL reports L2 and R2 as axes, see toSDLTrigger().
+    inline SDL_GameControllerButton toSDLButton(retronomicon::input::Key key) {
+        using retronomicon::input::Key;
+
+        switch (key) {
+            case Key::PadA:      return SDL_CONTROLLER_BUTTON_A;
+            case Key::PadB:      return SDL_CONTROLLER_BUTTON_B;
+            case Key::PadX:      return SDL_CONTROLLER_BUTTON_X;
+            case Key::PadY:      return SDL_CONTROLLER_BUTTON_Y;
+            case Key::PadUp:     return SDL_CONTROLLER_BUTTON_DPAD_UP;
+            case Key::PadDown:   return SDL_CONTROLLER_BUTTON_DPAD_DOWN;
+            case Key::PadLeft:   return SDL_CONTROLLER_BUTTON_DPAD_LEFT;
+            case Key::PadRight:  return SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
+            case Key::PadL1:     return SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
+            case Key::PadR1:     return SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
+            case Key::PadSelect: return SDL_CONTROLLER_BUTTON_BACK;
+            case Key::PadStart:  return SDL_CONTROLLER_BUTTON_START;
+            case Key::PadMenu:   return SDL_CONTROLLER_BUTTON_GUIDE;
+            default:             return SDL_CONTROLLER_BUTTON_INVALID;
+        }
+    }
+
+    inline SDL_GameControllerAxis toSDLTrigger(retronomicon::input::Key key) {
+        using retronomicon::input::Key;
+
+        switch (key) {
+            case Key::PadL2: return SDL_CONTROLLER_AXIS_TRIGGERLEFT;
+            case Key::PadR2: return SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
+            default:         return SDL_CONTROLLER_AXIS_INVALID;
+        }
+    }
+
 } // namespace retronomicon::sdl::input

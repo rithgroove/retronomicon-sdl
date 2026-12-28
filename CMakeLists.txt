@@ -19,6 +19,10 @@ add_subdirectory(external/SDL2_ttf)
 # Engine source (will add retronomicon-sdl library)
 add_subdirectory(src)
 
+if(TARGET Catch2::Catch2WithMain)
+    add_subdirectory(tests)
+endif()
+
 # Public include paths
 include_directories(
     ${RETRO_SDL_DIR}/include

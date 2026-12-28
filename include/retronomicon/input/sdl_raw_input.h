@@ -4,6 +4,7 @@
 #include "retronomicon/input/key.h"
 #include "sdl_key.h"   // toSDLKey()
 #include <SDL.h>
+#include <bitset>
 #include <vector>
 #include <string>
 
@@ -13,7 +14,10 @@ namespace retronomicon::sdl::input {
     class SDLRawInput : public RawInput {
     public:
         explicit SDLRawInput(SDL_Window* window);
-        ~SDLRawInput() override = default;
+        ~SDLRawInput() override;
+
+        SDLRawInput(const SDLRawInput&) = delete;
+        SDLRawInput& operator=(const SDLRawInput&) = delete;
 
         void poll() override;
         void clear() override;
@@ -31,6 +35,9 @@ namespace retronomicon::sdl::input {
         SDL_Window* m_window;
         std::vector<std::string> m_events;
         bool m_quitRequested = false;
+        bool m_gamepadsReady = false;
+        std::vector<SDL_GameController*> m_gamepads;
+        std::bitset<static_cast<std::size_t>(Key::Count)> m_pressed; ///< As of the last poll.
 
         mutable int m_mouseX;
         mutable int m_mouseY;
