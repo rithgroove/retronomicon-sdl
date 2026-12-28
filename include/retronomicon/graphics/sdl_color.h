@@ -22,15 +22,14 @@ namespace retronomicon::sdl::graphics {
                 c.r = static_cast<Uint8>(m_r * 255.0f);
                 c.g = static_cast<Uint8>(m_g * 255.0f);
                 c.b = static_cast<Uint8>(m_b * 255.0f);
-                c.a = static_cast<Uint8>(m_a * 255.0f);
+                c.a = static_cast<Uint8>(m_a * 255.0f + 0.5f);
                 return c;
             }
 
             void applyToTexture(SDL_Texture* tex) const noexcept {
-                SDL_SetTextureColorMod(tex, static_cast<Uint8>(m_r * 255.0f),
-                                            static_cast<Uint8>(m_g * 255.0f),
-                                            static_cast<Uint8>(m_b * 255.0f));
-                SDL_SetTextureAlphaMod(tex, static_cast<Uint8>(m_a * 255.0f));
+                const auto color = toNative();
+                SDL_SetTextureColorMod(tex, color.r, color.g, color.b);
+                SDL_SetTextureAlphaMod(tex, color.a);
             }
     };
 
