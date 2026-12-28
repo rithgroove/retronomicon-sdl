@@ -14,6 +14,24 @@ static SDL_Surface* createBlankRGBA(int w, int h) {
     );
 }
 
+// The smallest area holding every visible pixel. Empty for a space.
+static SDL_Rect inkArea(const SDL_Surface* surface) {
+    int left = surface->w, right = 0, top = surface->h, bottom = 0;
+    for (int y = 0; y < surface->h; ++y) {
+        const auto* row = reinterpret_cast<const Uint32*>(
+            static_cast<const Uint8*>(surface->pixels) + y * surface->pitch);
+        for (int x = 0; x < surface->w; ++x) {
+            if ((row[x] & surface->format->Amask) == 0) continue;
+            left = std::min(left, x);
+            right = std::max(right, x + 1);
+            top = std::min(top, y);
+            bottom = std::max(bottom, y + 1);
+        }
+    }
+    if (right <= left) return {0, 0, 0, 0};
+    return {left, top, right - left, bottom - top};
+}
+
 std::string SDLFontAsset::to_string() const {
     return "SDLFontAsset(name=" + m_name +
            ", path=" + m_path +
@@ -77,7 +95,7 @@ bool SDLFontAsset::loadGlyphs() {
         return false;
     }
 
-    int maxW = 0, maxH = 0;
+    const int ascent = TTF_FontAscent(font);
 
     for (char c = 32; c < 127; c++) {
         int minx, maxx, miny, maxy, advance;
@@ -91,18 +109,29 @@ bool SDLFontAsset::loadGlyphs() {
         if (!glyphSurf)
             continue;
 
-        int w = glyphSurf->w;
-        int h = glyphSurf->h;
-
-        maxW = std::max(maxW, w);
-        maxH = std::max(maxH, h);
+        // SDL_ttf draws each glyph in place on an image as tall as a full line. Keep only
+        // the glyph, so that its bearings are not applied twice.
+        const SDL_Rect ink = inkArea(glyphSurf);
+        if (ink.w > 0) {
+            SDL_Surface* trimmed = createBlankRGBA(ink.w, ink.h);
+            SDL_Rect source = ink;
+            const bool copied = trimmed &&
+                SDL_SetSurfaceBlendMode(glyphSurf, SDL_BLENDMODE_NONE) == 0 &&
+                SDL_BlitSurface(glyphSurf, &source, trimmed, nullptr) == 0;
+            SDL_FreeSurface(glyphSurf);
+            if (!copied) {
+                SDL_FreeSurface(trimmed);
+                continue;
+            }
+            glyphSurf = trimmed;
+        }
 
         m_surfaces[c] = {
             glyphSurf,
-            w,
-            h,
-            minx,
-            maxy,
+            ink.w,
+            ink.h,
+            std::min(minx, 0) + ink.x, // The image starts at the pen or further left.
+            ascent - ink.y,
             advance
         };
     }
