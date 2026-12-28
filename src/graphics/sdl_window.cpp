@@ -17,7 +17,7 @@ SDLWindow::SDLWindow(const std::string& title, int width, int height)
         SDL_WINDOWPOS_CENTERED,
         width,
         height,
-        SDL_WINDOW_RESIZABLE
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI
     );
 
     if (!m_window) {

@@ -45,6 +45,8 @@ public:
     bool shouldClose() const;
 
 private:
+    void updateOutputSize();
+
     SDL_Window*   m_window   = nullptr;
     SDL_Renderer* m_renderer = nullptr;
 

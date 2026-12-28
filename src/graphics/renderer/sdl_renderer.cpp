@@ -30,12 +30,27 @@ void SDLRenderer::init() {
 
     SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
 
+    updateOutputSize();
     m_initialized = true;
     std::cout << "SDLRenderer initialized.\n";
 }
 
+void SDLRenderer::updateOutputSize() {
+    // A logical size replaces output pixels as the drawing units.
+    int width = 0, height = 0;
+    SDL_RenderGetLogicalSize(m_renderer, &width, &height);
+    if (width == 0 || height == 0) {
+        if (SDL_GetRendererOutputSize(m_renderer, &width, &height) != 0) return;
+    }
+    // Keep the last usable size while the window is minimized.
+    if (width <= 0 || height <= 0) return;
+    m_width = width;
+    m_height = height;
+}
+
 void SDLRenderer::clear() {
     if (!m_initialized) return;
+    updateOutputSize();
     const auto bg = SDLColor(defaultClearColor).toNative();
     SDL_SetRenderDrawColor(m_renderer, bg.r, bg.g, bg.b, bg.a);
     SDL_RenderClear(m_renderer);
