@@ -107,6 +107,21 @@ void SDLRenderer::renderQuad(std::shared_ptr<Texture> texture,
                              float alpha,
                              const Color& color)
 {
+    drawQuad(texture, target, source, rotation, alpha, color, false);
+}
+
+void SDLRenderer::renderBatch(const retronomicon::graphics::renderer::DrawCommand* commands, std::size_t count)
+{
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& command = commands[i];
+        drawQuad(command.texture, command.destination, command.source, command.rotation,
+                 1.0f, command.tint, command.flipX);
+    }
+}
+
+void SDLRenderer::drawQuad(const std::shared_ptr<Texture>& texture, const Rect& target, const Rect& source,
+                           float rotation, float alpha, const Color& color, bool flipX)
+{
     auto sdlTex = std::dynamic_pointer_cast<retronomicon::sdl::graphics::SDLTexture>(texture);
     if (!sdlTex) {
         std::cerr << "Texture isn't an SDLTexture!\n";
@@ -137,9 +152,10 @@ void SDLRenderer::renderQuad(std::shared_ptr<Texture> texture,
         (target.getX() - quad.pivot.x) * m_scale.x, (target.getY() - quad.pivot.y) * m_scale.y,
         target.getWidth() * m_scale.x, target.getHeight() * m_scale.y
     };
-    if (m_software && rotation == 0) {
+    if ((m_software || quad.isCrop(*texture)) && rotation == 0) {
         // The software renderer truncates position and size separately, which
-        // opens gaps between touching quads. Round their shared edges instead.
+        // opens gaps between touching quads. On a GPU, an edge on the centre of
+        // a pixel can show the next picture of an atlas. Whole pixels avoid both.
         const float right = std::round(dstRect.x + dstRect.w), bottom = std::round(dstRect.y + dstRect.h);
         dstRect.x = std::round(dstRect.x);
         dstRect.y = std::round(dstRect.y);
@@ -155,7 +171,7 @@ void SDLRenderer::renderQuad(std::shared_ptr<Texture> texture,
         &dstRect,
         rotation,
         &center,
-        SDL_FLIP_NONE
+        flipX ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE
     );
 }
 

@@ -37,6 +37,9 @@ public:
                     float alpha = 1.0f,
                     const Color& color = Color::White()) override;
 
+    void renderBatch(const retronomicon::graphics::renderer::DrawCommand* commands,
+                     std::size_t count) override;
+
     void setViewport(const retronomicon::graphics::renderer::Viewport& viewport,
                      const Vec2& units) override;
     void setClip(const std::optional<retronomicon::graphics::renderer::Viewport>& area) override;
@@ -50,6 +53,8 @@ public:
 
 private:
     void updateOutputSize();
+    void drawQuad(const std::shared_ptr<Texture>& texture, const Rect& target, const Rect& source,
+                  float rotation, float alpha, const Color& color, bool flipX);
 
     SDL_Window*   m_window   = nullptr;
     SDL_Renderer* m_renderer = nullptr;
