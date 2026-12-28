@@ -1,8 +1,12 @@
 #include "retronomicon/graphics/renderer/sdl_renderer.h"
 #include "retronomicon/graphics/sdl_texture.h"
+#include "retronomicon/graphics/renderer/quad_parameters.h"
 #include <iostream>
 
 namespace retronomicon::sdl::graphics::renderer {
+
+using retronomicon::graphics::renderer::defaultClearColor;
+using retronomicon::graphics::renderer::QuadParameters;
 
 SDLRenderer::SDLRenderer(SDL_Window* window,
                          SDL_Renderer* renderer,
@@ -32,7 +36,8 @@ void SDLRenderer::init() {
 
 void SDLRenderer::clear() {
     if (!m_initialized) return;
-    SDL_SetRenderDrawColor(m_renderer, 25, 25, 50, 255);
+    const auto bg = SDLColor(defaultClearColor).toNative();
+    SDL_SetRenderDrawColor(m_renderer, bg.r, bg.g, bg.b, bg.a);
     SDL_RenderClear(m_renderer);
 }
 
@@ -75,29 +80,28 @@ void SDLRenderer::renderQuad(std::shared_ptr<Texture> texture,
     SDL_Texture* rawTex = sdlTex->getNativeTexture();
     if (!rawTex) return;
 
-    SDLColor sdlColor(color);
-    sdlColor.applyToTexture(rawTex);
+    const QuadParameters quad(target, source, alpha, color);
+    if (!quad.fits(*texture)) return;
+    SDLColor(quad.tint).applyToTexture(rawTex);
 
-    SDL_Rect srcRect{
-        (int)source.getX(),
-        (int)source.getY(),
-        (int)source.getWidth(),
-        (int)source.getHeight()
+    // SDL batches copies. Finish pending copies before changing the filter
+    // on a texture that is used both whole and as an atlas in this frame.
+    const auto mode = quad.isCrop(*texture) ? SDL_ScaleModeNearest : SDL_ScaleModeLinear;
+    SDL_ScaleMode current;
+    if (SDL_GetTextureScaleMode(rawTex, &current) == 0 && mode != current) {
+        SDL_RenderFlush(m_renderer);
+        SDL_SetTextureScaleMode(rawTex, mode);
+    }
+
+    const SDL_Rect srcRect{
+        static_cast<int>(quad.source.getX()), static_cast<int>(quad.source.getY()),
+        static_cast<int>(quad.source.getWidth()), static_cast<int>(quad.source.getHeight())
     };
-
-    float anchorX = target.getWidth()  * target.getAnchor().getX();
-    float anchorY = target.getHeight() * target.getAnchor().getY();
-
-    SDL_FRect dstRect{
-        target.getX() - anchorX,
-        target.getY() - anchorY,
-        target.getWidth(),
-        target.getHeight()
+    const SDL_FRect dstRect{
+        target.getX() - quad.pivot.x, target.getY() - quad.pivot.y,
+        target.getWidth(), target.getHeight()
     };
-
-    SDL_FPoint center{ anchorX, anchorY };
-
-    SDL_SetTextureAlphaMod(rawTex, static_cast<Uint8>(alpha * 255));
+    const SDL_FPoint center{quad.pivot.x, quad.pivot.y};
 
     SDL_RenderCopyExF(
         m_renderer,

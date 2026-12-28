@@ -56,6 +56,13 @@ SDLTextureManager::createTexture(std::shared_ptr<FontAsset> fontAsset)
         return nullptr;
     }
 
+    // Font atlas pixels store straight RGB and glyph coverage in alpha.
+    if (SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND) != 0) {
+        std::cerr << "Could not enable font blending: " << SDL_GetError() << "\n";
+        SDL_DestroyTexture(texture);
+        return nullptr;
+    }
+
     // Upload pixel buffer into SDL_Texture
     if (SDL_UpdateTexture(texture, nullptr, pixels.data(), width * 4) != 0) {
         std::cerr << "[SDLTextureManager] ERROR: Failed to upload texture pixels: "

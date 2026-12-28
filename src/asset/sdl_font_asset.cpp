@@ -39,6 +39,7 @@ bool SDLFontAsset::load() {
     }
 
     if (!buildAtlas()) {
+        unload();
         std::cerr << "[SDLFontAsset] Failed to build atlas.\n";
         return false;
     }
@@ -48,7 +49,6 @@ bool SDLFontAsset::load() {
 }
 
 void SDLFontAsset::unload() {
-    if (!m_isLoaded) return;
 
     for (auto& [c, gs] : m_surfaces) {
         if (gs.surf) SDL_FreeSurface(gs.surf);
@@ -151,7 +151,12 @@ bool SDLFontAsset::buildAtlas() {
         int y = row * cellSize;
 
         SDL_Rect dst = {x, y, gs.width, gs.height};
-        SDL_BlitSurface(gs.surf, nullptr, atlas, &dst);
+        // Copy straight alpha. Blending here would apply edge coverage twice.
+        if (SDL_SetSurfaceBlendMode(gs.surf, SDL_BLENDMODE_NONE) != 0 ||
+            SDL_BlitSurface(gs.surf, nullptr, atlas, &dst) != 0) {
+            SDL_FreeSurface(atlas);
+            return false;
+        }
 
         // Fill glyph metrics
         auto& gm = m_glyphs[c];
