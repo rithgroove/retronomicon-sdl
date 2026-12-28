@@ -21,6 +21,7 @@ namespace retronomicon::sdl::input {
 
                 case SDL_QUIT:
                     m_events.push_back("QUIT");
+                    m_quitRequested = true;
                     break;
 
                 case SDL_KEYDOWN:

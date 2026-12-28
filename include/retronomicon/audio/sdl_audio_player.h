@@ -60,13 +60,13 @@ namespace retronomicon::sdl::audio {
 
         /***************************** Music *****************************/
         Mix_Music* m_music = nullptr;
-        std::string m_musicPath;
 
         /***************************** SFX Cache *****************************/
         std::unordered_map<std::string, Mix_Chunk*> m_sfxCache;
 
         /***************************** Internal Helpers *****************************/
         void applyGlobalVolume();
+        void freeMusic();
     };
 
 } // namespace retronomicon::sdl::audio

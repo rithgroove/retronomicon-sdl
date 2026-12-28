@@ -55,10 +55,7 @@ bool SDLAudioPlayer::init() {
 void SDLAudioPlayer::shutdown() {
     clearSoundCache();
 
-    if (m_music) {
-        Mix_FreeMusic(m_music);
-        m_music = nullptr;
-    }
+    freeMusic();
 
     Mix_CloseAudio();
     Mix_Quit();
@@ -92,18 +89,14 @@ void SDLAudioPlayer::applyGlobalVolume() {
  **************************************************************************/
 
 void SDLAudioPlayer::playMusic(const std::string& path, bool loop, int fadeInMs) {
-    if (m_musicPath == path && m_music != nullptr) {
-        Mix_HaltMusic();
-        Mix_FreeMusic(m_music);
-    }
-
-    m_musicPath = path;
-    m_music = Mix_LoadMUS(path.c_str());
-
-    if (!m_music) {
+    // Load first, so the current track keeps playing if this one fails.
+    Mix_Music* music = Mix_LoadMUS(path.c_str());
+    if (!music) {
         std::cerr << "[SDL_mixer] Failed to load music: " << path << "\n";
         return;
     }
+    freeMusic();
+    m_music = music;
 
     int loops = loop ? -1 : 1;
 
@@ -113,6 +106,14 @@ void SDLAudioPlayer::playMusic(const std::string& path, bool loop, int fadeInMs)
         Mix_PlayMusic(m_music, loops);
 
     setMusicVolume(m_musicVolume);
+}
+
+void SDLAudioPlayer::freeMusic() {
+    if (!m_music) return;
+    // Mix_FreeMusic would otherwise wait for a fade-out to finish.
+    Mix_HaltMusic();
+    Mix_FreeMusic(m_music);
+    m_music = nullptr;
 }
 
 void SDLAudioPlayer::stopMusic(int fadeOutMs) {

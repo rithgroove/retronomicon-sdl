@@ -19,6 +19,7 @@ namespace retronomicon::sdl::input {
         void clear() override;
 
         const std::vector<std::string>& getEvents() const override;
+        bool isQuitRequested() const override { return m_quitRequested; }
 
         bool isKeyPressed(Key key) const override;
 
@@ -29,6 +30,7 @@ namespace retronomicon::sdl::input {
     private:
         SDL_Window* m_window;
         std::vector<std::string> m_events;
+        bool m_quitRequested = false;
 
         mutable int m_mouseX;
         mutable int m_mouseY;
