@@ -1,7 +1,7 @@
 #pragma once
 
 #include "retronomicon/asset/sound_effect_asset.h"
-#include <SDL2/SDL_audio.h>
+#include <SDL_audio.h>
 
 #include <string>
 #include <vector>

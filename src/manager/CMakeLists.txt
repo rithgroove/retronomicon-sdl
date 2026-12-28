@@ -10,3 +10,5 @@ target_include_directories(
     ${RETRO_SDL_DIR}/include
     ${RETRO_SDL_DIR}/external/SDL2/include
 )
+
+target_link_libraries(retronomicon-sdl-manager SDL2_ttf)

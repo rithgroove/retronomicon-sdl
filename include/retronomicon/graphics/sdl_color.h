@@ -1,6 +1,6 @@
 #pragma once
 #include "retronomicon/graphics/color.h"
-#include <SDL2/SDL.h>
+#include <SDL.h>
 
 namespace retronomicon::sdl::graphics {
 

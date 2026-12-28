@@ -1,3 +1,4 @@
+#include <cstring>
 #include "retronomicon/asset/sdl_font_asset.h"
 #include <iostream>
 #include <algorithm>
@@ -173,7 +174,7 @@ bool SDLFontAsset::buildAtlas() {
 
     // Convert SDL_Surface → raw RGBA buffer
     m_pixels.resize(m_atlasWidth * m_atlasHeight * 4);
-    memcpy(m_pixels.data(), atlas->pixels, m_pixels.size());
+    std::memcpy(m_pixels.data(), atlas->pixels, m_pixels.size());
 
     SDL_FreeSurface(atlas);
     return true;

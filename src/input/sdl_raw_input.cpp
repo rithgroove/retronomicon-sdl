@@ -1,6 +1,6 @@
 #include "retronomicon/input/sdl_raw_input.h"
 #include "retronomicon/input/sdl_key.h"
-#include <SDL2/SDL.h>
+#include <SDL.h>
 #include <iostream>
 namespace retronomicon::sdl::input {
 

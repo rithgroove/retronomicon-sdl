@@ -3,7 +3,7 @@
 #include "retronomicon/input/raw_input.h"
 #include "retronomicon/input/key.h"
 #include "sdl_key.h"   // toSDLKey()
-#include <SDL2/SDL.h>
+#include <SDL.h>
 #include <vector>
 #include <string>
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <SDL2/SDL.h>
+#include <SDL.h>
 #include "retronomicon/input/key.h"
 
 namespace retronomicon::sdl::input {
