@@ -37,6 +37,10 @@ public:
                     float alpha = 1.0f,
                     const Color& color = Color::White()) override;
 
+    void setViewport(const retronomicon::graphics::renderer::Viewport& viewport,
+                     const Vec2& units) override;
+    void setClip(const std::optional<retronomicon::graphics::renderer::Viewport>& area) override;
+
     int getWidth() const override { return m_width; }
     int getHeight() const override { return m_height; }
 
@@ -52,8 +56,11 @@ private:
 
     int m_width;
     int m_height;
+    SDL_Point m_viewportOrigin{0, 0};
+    Vec2 m_scale{1, 1}; // output pixels per drawing unit
 
     bool m_initialized = false;
+    bool m_software = false;
 };
 
 } // namespace retronomicon::sdl::graphics::renderer

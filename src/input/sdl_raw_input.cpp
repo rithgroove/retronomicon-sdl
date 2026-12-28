@@ -33,6 +33,15 @@ namespace retronomicon::sdl::input {
 
         // --- Mouse position & buttons (same as GLFWRawInput::poll) ---
         Uint32 state = SDL_GetMouseState(&m_mouseX, &m_mouseY);
+        // Report output pixels, which differ from window units on high-DPI displays.
+        int windowWidth = 0, windowHeight = 0, outputWidth = 0, outputHeight = 0;
+        SDL_GetWindowSize(m_window, &windowWidth, &windowHeight);
+        SDL_Renderer* renderer = SDL_GetRenderer(m_window);
+        if (renderer && windowWidth > 0 && windowHeight > 0 &&
+            SDL_GetRendererOutputSize(renderer, &outputWidth, &outputHeight) == 0) {
+            m_mouseX = static_cast<int>(double(m_mouseX) * outputWidth / windowWidth);
+            m_mouseY = static_cast<int>(double(m_mouseY) * outputHeight / windowHeight);
+        }
 
         if (state & SDL_BUTTON(SDL_BUTTON_LEFT))
             m_mouseButtons |= (1 << 0);

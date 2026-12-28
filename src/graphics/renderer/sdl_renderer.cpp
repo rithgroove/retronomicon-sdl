@@ -1,6 +1,7 @@
 #include "retronomicon/graphics/renderer/sdl_renderer.h"
 #include "retronomicon/graphics/sdl_texture.h"
 #include "retronomicon/graphics/renderer/quad_parameters.h"
+#include <cmath>
 #include <iostream>
 
 namespace retronomicon::sdl::graphics::renderer {
@@ -30,27 +31,47 @@ void SDLRenderer::init() {
 
     SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
 
+    SDL_RendererInfo info{};
+    m_software = SDL_GetRendererInfo(m_renderer, &info) == 0 && (info.flags & SDL_RENDERER_SOFTWARE);
     updateOutputSize();
     m_initialized = true;
     std::cout << "SDLRenderer initialized.\n";
 }
 
 void SDLRenderer::updateOutputSize() {
-    // A logical size replaces output pixels as the drawing units.
     int width = 0, height = 0;
-    SDL_RenderGetLogicalSize(m_renderer, &width, &height);
-    if (width == 0 || height == 0) {
-        if (SDL_GetRendererOutputSize(m_renderer, &width, &height) != 0) return;
-    }
+    if (SDL_GetRendererOutputSize(m_renderer, &width, &height) != 0) return;
     // Keep the last usable size while the window is minimized.
     if (width <= 0 || height <= 0) return;
     m_width = width;
     m_height = height;
 }
 
+void SDLRenderer::setViewport(const retronomicon::graphics::renderer::Viewport& viewport, const Vec2& units) {
+    if (viewport.width <= 0 || viewport.height <= 0 || units.x <= 0 || units.y <= 0) return;
+    // Scale quads here instead of using SDL_RenderSetScale. SDL's software
+    // renderer misplaces rotated copies when it combines scale and viewport.
+    const SDL_Rect area{viewport.x, viewport.y, viewport.width, viewport.height};
+    SDL_RenderSetViewport(m_renderer, &area);
+    m_viewportOrigin = {viewport.x, viewport.y};
+    m_scale = Vec2(viewport.width / units.x, viewport.height / units.y);
+}
+
+void SDLRenderer::setClip(const std::optional<retronomicon::graphics::renderer::Viewport>& area) {
+    if (!area) {
+        SDL_RenderSetClipRect(m_renderer, nullptr);
+        return;
+    }
+    // SDL measures the clip from the viewport.
+    const SDL_Rect clip{area->x - m_viewportOrigin.x, area->y - m_viewportOrigin.y, area->width, area->height};
+    SDL_RenderSetClipRect(m_renderer, &clip);
+}
+
 void SDLRenderer::clear() {
     if (!m_initialized) return;
+    setClip(std::nullopt);
     updateOutputSize();
+    setViewport({0, 0, m_width, m_height}, Vec2(m_width, m_height));
     const auto bg = SDLColor(defaultClearColor).toNative();
     SDL_SetRenderDrawColor(m_renderer, bg.r, bg.g, bg.b, bg.a);
     SDL_RenderClear(m_renderer);
@@ -112,11 +133,20 @@ void SDLRenderer::renderQuad(std::shared_ptr<Texture> texture,
         static_cast<int>(quad.source.getX()), static_cast<int>(quad.source.getY()),
         static_cast<int>(quad.source.getWidth()), static_cast<int>(quad.source.getHeight())
     };
-    const SDL_FRect dstRect{
-        target.getX() - quad.pivot.x, target.getY() - quad.pivot.y,
-        target.getWidth(), target.getHeight()
+    SDL_FRect dstRect{
+        (target.getX() - quad.pivot.x) * m_scale.x, (target.getY() - quad.pivot.y) * m_scale.y,
+        target.getWidth() * m_scale.x, target.getHeight() * m_scale.y
     };
-    const SDL_FPoint center{quad.pivot.x, quad.pivot.y};
+    if (m_software && rotation == 0) {
+        // The software renderer truncates position and size separately, which
+        // opens gaps between touching quads. Round their shared edges instead.
+        const float right = std::round(dstRect.x + dstRect.w), bottom = std::round(dstRect.y + dstRect.h);
+        dstRect.x = std::round(dstRect.x);
+        dstRect.y = std::round(dstRect.y);
+        dstRect.w = right - dstRect.x;
+        dstRect.h = bottom - dstRect.y;
+    }
+    const SDL_FPoint center{quad.pivot.x * m_scale.x, quad.pivot.y * m_scale.y};
 
     SDL_RenderCopyExF(
         m_renderer,
