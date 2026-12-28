@@ -2,14 +2,11 @@
 
 ## Project Structure & Module Organization
 
-`retronomicon-sdl` is intended as the SDL backend/plugin layer for Retronomicon so engine code can be decoupled from graphics backends such as SDL, OpenGL, or Vulkan. The repository currently contains project metadata only (`README.md`, `LICENSE`, and git files). Add source under `src/` and public headers under `include/` when implementation begins.
+`retronomicon-sdl` implements windows, rendering, textures, font assets and raw input in `src/`, with public headers in `include/retronomicon/`. SDL2 and SDL2_ttf live in `external/`. Audio belongs to `retronomicon-audio`.
 
 ## Build, Test, and Development Commands
 
-No local build system is currently defined. When adding code, introduce a minimal `CMakeLists.txt` that can build both standalone and from the parent workspace. Until then, verify integration from the workspace root with:
-
-- `./build-sandbox.sh`: builds the current workspace.
-- `./play.sh`: runs the sandbox after integration.
+From the workspace root, configure with `cmake -S . -B build-sdl -DRETRONOMICON_GRAPHICS_BACKEND=SDL`. Build with `cmake --build build-sdl --target retronomicon-sdl graphics-verification` and run `./build-sdl/bin/graphics-verification` with a display.
 
 ## Coding Style & Naming Conventions
 
